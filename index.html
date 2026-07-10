@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day Pulse</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            /* Светлая тема (По твоему макету) */
+            --bg-color: #EBECF0;
+            --text-main: #4A5568;
+            --text-muted: #A0AEC0;
+            --shadow-out: 8px 8px 16px #d1d2d6, -8px -8px 16px #ffffff;
+            --shadow-in: inset 4px 4px 8px #d1d2d6, inset -4px -4px 8px #ffffff;
+            --shadow-btn-active: inset 3px 3px 6px #d1d2d6, inset -3px -3px 6px #ffffff;
+            --accent: #4A5568;
+            --accent-green: #48BB78;
+        }
+
+        .dark-theme {
+            /* Темная неоморфная тема */
+            --bg-color: #1E2024;
+            --text-main: #E2E8F0;
+            --text-muted: #4A5568;
+            --shadow-out: 8px 8px 16px #131416, -8px -8px 16px #292c32;
+            --shadow-in: inset 4px 4px 8px #131416, inset -4px -4px 8px #292c32;
+            --shadow-btn-active: inset 3px 3px 6px #131416, inset -3px -3px 6px #292c32;
+            --accent: #E2E8F0;
+            --accent-green: #38A169;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.5s cubic-bezier(0.25, 0.8, 0.25, 1), color 0.5s ease, box-shadow 0.5s ease;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 25px;
+            background-color: var(--bg-color);
+            transition: background-color 0.5s ease;
+        }
+
+        .burger-btn, .theme-btn {
+            background: var(--bg-color);
+            border: none;
+            color: var(--text-main);
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            box-shadow: var(--shadow-out);
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .burger-btn:active, .theme-btn:active {
+            box-shadow: var(--shadow-btn-active);
+            transform: scale(0.96);
+        }
+
+        header h1 { 
+            margin: 0; 
+            font-size: 22px; 
+            font-weight: 600; 
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+        }
+
+        /* БОКОВОЕ МЕНЮ С ЭФФЕКТОМ ПЛАВНОГО ВЫЕЗДА */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -300px;
+            width: 280px;
+            height: 100%;
+            background-color: var(--bg-color);
+            box-shadow: var(--shadow-out);
+            transition: left 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+            z-index: 1000;
+            padding: 40px 20px;
+            box-sizing: border-box;
+            border-top-right-radius: 30px;
+            border-bottom-right-radius: 30px;
+        }
+
+        .sidebar.active { 
+            left: 0; 
+        }
+
+        .sidebar h2 { font-size: 22px; margin-bottom: 30px; padding-left: 10px; font-weight: 600; }
+
+        .menu-item {
+            display: block;
+            color: var(--text-main);
+            text-decoration: none;
+            padding: 16px 20px;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 15px;
+            cursor: pointer;
+            box-shadow: transparent;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .menu-item:active {
+            box-shadow: var(--shadow-btn-active);
+        }
+
+        .menu-item.active { 
+            box-shadow: var(--shadow-in);
+            font-weight: 600;
+        }
+
+        .close-sidebar-btn {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            background: none;
+            border: none;
+            color: var(--text-main);
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        /* НЕОМОРФНЫЕ КАРТОЧКИ */
+        .view-section { display: none; padding: 20px; max-width: 480px; margin: 0 auto; }
+        .view-section.active { display: block; animation: fadeInView 0.4s ease forwards; }
+
+        @keyframes fadeInView {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background-color: var(--bg-color);
+            border-radius: 24px;
+            padding: 24px;
+            margin-bottom: 28px;
+            box-shadow: var(--shadow-out);
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .card h3 { 
+            margin-top: 0; 
+            margin-bottom: 20px; 
+            font-size: 17px; 
+            font-weight: 600; 
+            text-align: center;
+            color: var(--text-main);
+        }
+
+        /* ИНПУТЫ (ВДАВЛЕННЫЕ) */
+        .input-group { display: flex; flex-direction: column; gap: 16px; }
+        
+        input, textarea {
+            background-color: var(--bg-color);
+            border: none;
+            box-shadow: var(--shadow-in);
+            color: var(--text-main);
+            padding: 16px;
+            border-radius: 16px;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        input::placeholder, textarea::placeholder { color: var(--text-muted); }
+
+        input[type="time"] { color-scheme: light; font-weight: 500; text-align: center; }
+        .dark-theme input[type="time"] { color-scheme: dark; }
+
+        /* КНОПКИ (ВЫПУКЛЫЕ, ПРИ НАЖАТИИ ВДАВЛИВАЮТСЯ) */
+        button.main-btn {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            border: none;
+            padding: 16px;
+            border-radius: 16px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: var(--shadow-out);
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        button.main-btn:active {
+            box-shadow: var(--shadow-btn-active);
+            transform: scale(0.98);
+        }
+
+        /* СПИСОК ДЕЛ И АНИМАЦИЯ ПОЯВЛЕНИЯ */
+        .list-container { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+        
+        .item-row {
+            background-color: var(--bg-color);
+            box-shadow: var(--shadow-out);
+            padding: 16px 20px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            animation: slideInTask 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.1) forwards;
+        }
+
+        @keyframes slideInTask {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .item-left { display: flex; align-items: center; gap: 16px; cursor: pointer; flex: 1; }
+        
+        /* КРУГЛЫЙ ЧЕКБОКС ИЗ МАКЕТА */
+        .custom-checkbox {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            box-shadow: var(--shadow-out);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            background-color: var(--bg-color);
+        }
+
+        .checked .custom-checkbox { 
+            box-shadow: var(--shadow-in);
+        }
+
+        .checked .custom-checkbox::after {
+            content: "✓";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--accent-green);
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .item-text { font-size: 15px; font-weight: 500; transition: all 0.3s ease; }
+        .checked .item-text { text-decoration: line-through; color: var(--text-muted); }
+        .item-time { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+        
+        .delete-btn { 
+            background: none; 
+            border: none; 
+            color: #FF453A; 
+            font-size: 16px; 
+            cursor: pointer;
+            padding: 5px;
+            transition: transform 0.2s ease;
+        }
+        .delete-btn:active { transform: scale(0.8); }
+
+        /* ИТОГИ ПРОДУКТИВНОСТИ */
+        .efficiency-badge { 
+            font-size: 42px; 
+            font-weight: 300; 
+            color: var(--text-main); 
+            text-align: center; 
+            margin: 20px 0; 
+            letter-spacing: -1px;
+        }
+        
+        textarea.notes-area { width: 100%; height: 280px; resize: none; box-sizing: border-box; line-height: 1.6; }
+        .status-badge { font-size: 13px; color: var(--text-muted); text-align: center; margin-bottom: 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <button class="burger-btn" onclick="toggleSidebar()">☰</button>
+        <h1 id="viewTitle">Day Pulse</h1>
+        <button class="theme-btn" onclick="toggleTheme()">🌙</button>
+    </header>
+
+    <div class="sidebar" id="sidebar">
+        <button class="close-sidebar-btn" onclick="toggleSidebar()">✕</button>
+        <h2>Навигация</h2>
+        <div class="menu-item active" onclick="navigate('day', 'Day Pulse')">📝 Мой День</div>
+        <div class="menu-item" onclick="navigate('analytics', 'Аналитика')">📊 Аналитика</div>
+        <div class="menu-item" onclick="navigate('habits', 'Привычки')">🏃‍♂️ Привычки</div>
+        <div class="menu-item" onclick="navigate('notes', 'Творческая студия')">🎬 Творческая студия</div>
+    </div>
+
+    <!-- СТРАНИЦА 1: МОЙ ДЕНЬ -->
+    <div id="view-day" class="view-section active">
+        <div class="status-badge" id="notifStatus" onclick="askPermission()">🔔 Нажми для активации уведомлений</div>
+        <div class="card">
+            <h3>Уведомления</h3>
+            <div class="input-group">
+                <input type="text" id="taskText" placeholder="Что нужно сделать?">
+                <input type="time" id="taskTime" value="01:00">
+                <button class="main-btn" onclick="addTask()">Добавить задачу</button>
+            </div>
+        </div>
+        <div class="card">
+            <h3>Список дел</h3>
+            <div class="list-container" id="dayList"></div>
+        </div>
+        <div class="card">
+            <h3>Итоги продуктивности</h3>
+            <div class="efficiency-badge" id="efficiencyValue">0%</div>
+            <button class="main-btn" style="width:100%;" onclick="closeDay()">Зафиксировать за сегодня</button>
+        </div>
+    </div>
+
+    <!-- СТРАНИЦА 2: АНАЛИТИКА -->
+    <div id="view-analytics" class="view-section">
+        <div class="card">
+            <h3>Статистика эффективности</h3>
+            <canvas id="efficiencyChart" style="width:100%; height:250px;"></canvas>
+        </div>
+    </div>
+
+    <!-- СТРАНИЦА 3: ПРИВЫЧКИ -->
+    <div id="view-habits" class="view-section">
+        <div class="card">
+            <h3>Ежедневные привычки</h3>
+            <div class="input-group">
+                <input type="text" id="habitText" placeholder="Новая привычка">
+                <button class="main-btn" onclick="addHabit()">Добавить трекер</button>
+            </div>
+            <div class="list-container" id="habitList"></div>
+        </div>
+    </div>
+
+    <!-- СТРАНИЦА 4: ТВОРЧЕСКАЯ СТУДИЯ -->
+    <div id="view-notes" class="view-section">
+        <div class="card">
+            <h3>Идеи и сценарии</h3>
+            <textarea class="notes-area" id="notesData" placeholder="Текст сохраняется на лету..." oninput="saveNotes()"></textarea>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация фонового скрипта для уведомлений iOS
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js')
+                .then(() => console.log('Фоновый движок активирован'))
+                .catch(err => console.log('Ошибка SW:', err));
+        }
+
+        let appState = { theme: 'light', tasks: [], habits: [], notes: '', history: {} };
+        let chartInstance = null;
+
+        if(localStorage.getItem('dailyPulseNeumorphData')) {
+            appState = JSON.parse(localStorage.getItem('dailyPulseNeumorphData'));
+        } else if (localStorage.getItem('dailyPulseData')) {
+            // Импорт старых данных, если они были
+            const oldData = JSON.parse(localStorage.getItem('dailyPulseData'));
+            appState = { ...appState, ...oldData };
+        }
+
+        if(appState.theme === 'dark') {
+            document.body.classList.add('dark-theme');
+            document.querySelector('.theme-btn').textContent = '☀️';
+        }
+
+        function saveState() { localStorage.setItem('dailyPulseNeumorphData', JSON.stringify(appState)); }
+
+        // ПЛАВНЫЙ МОРФИНГ ТЕМЫ
+        function toggleTheme() {
+            const btn = document.querySelector('.theme-btn');
+            document.body.classList.toggle('dark-theme');
+            const isDark = document.body.classList.contains('dark-theme');
+            appState.theme = isDark ? 'dark' : 'light';
+            btn.textContent = isDark ? '☀️' : '🌙';
+            saveState();
+            if(chartInstance) renderChart();
+        }
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        function navigate(viewId, title) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(`view-${viewId}`).classList.add('active');
+            document.getElementById('viewTitle').textContent = title;
+            
+            if(window.event) window.event.currentTarget.classList.add('active');
+            toggleSidebar();
+            if(viewId === 'analytics') renderChart();
+        }
+
+        function askPermission() {
+            Notification.requestPermission().then(perm => {
+                if(perm === 'granted') {
+                    document.getElementById('notifStatus').textContent = '✅ Уведомления успешно подключены!';
+                    new Notification("Day Pulse", { body: "Уведомления активированы успешно!" });
+                }
+            });
+        }
+        if(Notification.permission === 'granted') document.getElementById('notifStatus').textContent = '✅ Уведомления успешно подключены!';
+
+        function addTask() {
+            const txt = document.getElementById('taskText');
+            const tm = document.getElementById('taskTime');
+            if(!txt.value.trim() || !tm.value) return;
+            appState.tasks.push({ id: Date.now(), text: txt.value, time: tm.value, completed: false, triggered: false });
+            txt.value = ''; saveState(); renderDayTasks();
+        }
+
+        function toggleTask(id) {
+            appState.tasks = appState.tasks.map(t => t.id === id ? {...t, completed: !t.completed} : t);
+            saveState(); renderDayTasks();
+        }
+
+        function deleteTask(id) {
+            const row = document.querySelector(`[data-task-id="${id}"]`);
+            if(row) {
+                row.style.transform = "translateX(50px) scale(0.9)";
+                row.style.opacity = "0";
+                setTimeout(() => {
+                    appState.tasks = appState.tasks.filter(t => t.id !== id);
+                    saveState(); renderDayTasks();
+                }, 300);
+            }
+        }
+
+        function renderDayTasks() {
+            const container = document.getElementById('dayList');
+            container.innerHTML = '';
+            appState.tasks.sort((a,b) => a.time.localeCompare(b.time));
+            let comp = 0;
+            appState.tasks.forEach(t => {
+                if(t.completed) comp++;
+                const row = document.createElement('div');
+                row.className = `item-row ${t.completed ? 'checked' : ''}`;
+                row.setAttribute('data-task-id', t.id);
+                row.innerHTML = `
+                    <div class="item-left" onclick="toggleTask(${t.id})">
+                        <div class="custom-checkbox"></div>
+                        <div><div class="item-text">${t.text}</div><div class="item-time">⏰ ${t.time}</div></div>
+                    </div>
+                    <button class="delete-btn" onclick="deleteTask(${t.id}); event.stopPropagation();">✕</button>
+                `;
+                container.appendChild(row);
+            });
+            const eff = appState.tasks.length ? Math.round((comp / appState.tasks.length) * 100) : 0;
+            document.getElementById('efficiencyValue').textContent = `${eff}%`;
+        }
+
+        function closeDay() {
+            const dateStr = new Date().toISOString().split('T')[0];
+            appState.history[dateStr] = parseInt(document.getElementById('efficiencyValue').textContent);
+            appState.tasks = []; saveState(); renderDayTasks();
+            alert('Данные дня сохранены в историю аналитики.');
+        }
+
+        function addHabit() {
+            const txt = document.getElementById('habitText');
+            if(!txt.value.trim()) return;
+            appState.habits.push({ id: Date.now(), text: txt.value, completed: false });
+            txt.value = ''; saveState(); renderHabits();
+        }
+
+        function toggleHabit(id) {
+            appState.habits = appState.habits.map(h => h.id === id ? {...h, completed: !h.completed} : h);
+            saveState(); renderHabits();
+        }
+
+        function deleteHabit(id) {
+            appState.habits = appState.habits.filter(h => h.id !== id);
+            saveState(); renderHabits();
+        }
+
+        function renderHabits() {
+            const container = document.getElementById('habitList');
+            container.innerHTML = '';
+            appState.habits.forEach(h => {
+                const row = document.createElement('div');
+                row.className = `item-row ${h.completed ? 'checked' : ''}`;
+                row.innerHTML = `
+                    <div class="item-left" onclick="toggleHabit(${h.id})">
+                        <div class="custom-checkbox"></div><div class="item-text">${h.text}</div>
+                    </div>
+                    <button class="delete-btn" onclick="deleteHabit(${h.id}); event.stopPropagation();">✕</button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function saveNotes() { appState.notes = document.getElementById('notesData').value; saveState(); }
+
+        // Фоновый таймер пушей
+        setInterval(() => {
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            appState.tasks.forEach(t => {
+                if(t.time === timeStr && !t.triggered) {
+                    t.triggered = true; saveState();
+                    if(Notification.permission === 'granted') {
+                        new Notification("Day Pulse ⚡️", { body: `Напоминание: ${t.text}`, requireInteraction: true });
+                    }
+                }
+            });
+        }, 1000);
+
+        function renderChart() {
+            const ctx = document.getElementById('efficiencyChart').getContext('2d');
+            if(chartInstance) chartInstance.destroy();
+            const dates = Object.keys(appState.history).slice(-7);
+            const efficiencies = dates.map(d => appState.history[d]);
+            const labelData = dates.length ? dates : ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+            const chartData = dates.length ? efficiencies : [0, 0, 0, 0, 0, 0, 0];
+            const isDark = document.body.classList.contains('dark-theme');
+            
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labelData,
+                    datasets: [{ data: chartData, borderColor: isDark ? '#E2E8F0' : '#4A5568', backgroundColor: 'rgba(74, 85, 104, 0.05)', borderWidth: 3, tension: 0.4, fill: true }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: isDark ? '#4A5568' : '#A0AEC0' } },
+                        y: { min: 0, max: 100, grid: { color: isDark ? '#292c32' : '#d1d2d6' }, ticks: { color: isDark ? '#4A5568' : '#A0AEC0' } }
+                    }
+                }
+            });
+        }
+
+        renderDayTasks();
+        renderHabits();
+        document.getElementById('notesData').value = appState.notes;
+    </script>
+</body>
+</html>
